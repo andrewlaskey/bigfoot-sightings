@@ -21,7 +21,6 @@
 
 <script>
 import * as d3 from "d3";
-import * as d3Axis from "d3-axis";
 import { mapState, mapMutations } from "vuex";
 
 export default {
@@ -36,26 +35,13 @@ export default {
     ...mapState("records", ["records", "yearMin", "yearMax"]),
     bundled() {
       if (this.records.length > 0) {
-        const parseTime = d3.timeParse("%Y-%m-%d");
-
         return d3
-          .nest()
-          .key(d => {
-            const date = new Date(d.timestamp);
-            const year = date.getFullYear();
-            // const month = date.getMonth()
-
-            return new Date(year, 0, 1).toISOString().split("T")[0];
-          })
-          .sortKeys(d3.ascending)
-          .rollup(v => v.length)
-          .entries(this.records)
-          .map(entry => {
-            return {
-              date: parseTime(entry.key),
-              value: entry.value
-            };
-          });
+          .rollups(
+            this.records,
+            v => v.length,
+            d => d3.timeYear(new Date(d.timestamp))
+          )
+          .map(([date, value]) => ({ date, value }));
       }
 
       return [];
@@ -95,14 +81,14 @@ export default {
       if (this.bundled.length > 0) {
         const xAxis = d3.select(this.$refs.xAxis);
         xAxis.call(
-          d3Axis
+          d3
             .axisBottom(this.xAxisScale)
             .ticks(d3.timeYear.every(5))
             .tickFormat(d3.timeFormat("%Y"))
         );
 
         const yAxis = d3.select(this.$refs.yAxis);
-        yAxis.call(d3Axis.axisLeft(this.yScale).ticks(5));
+        yAxis.call(d3.axisLeft(this.yScale).ticks(5));
       }
     }
   },
@@ -120,10 +106,10 @@ export default {
     barHeight(value) {
       return this.yScale(0) - this.yScale(value);
     },
-    brushed() {
-      if (!d3.event.sourceEvent) return;
+    brushed(event) {
+      if (!event.sourceEvent) return;
 
-      const selection = d3.event.selection;
+      const selection = event.selection;
       const interval = d3.timeYear.every(1);
 
       if (!selection) {
