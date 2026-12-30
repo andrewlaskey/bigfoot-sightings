@@ -1,4 +1,4 @@
-import { csv } from 'd3-fetch'
+import { csv } from 'd3'
 
 const validYear = function (datetime, min, max) {
   const incidentDate = new Date(datetime)
